@@ -1,0 +1,23 @@
+* Configuration
+
+* Special Use Cases and Custom Extensions
+** Fusing =org-roam= and =org-agenda=
+Here, is an approach that builds off of =consult-ripgrep= search both in =org-roam= and =org-agenda= at the same time.
+
+The following snippet has been contributed by @jsilve24:
+ 
+#+begin_src elisp
+(setq +org-directory (concat default-data-directory "org/"))
+
+(defun +consult-org-roam-and-agenda-search-headlines (&optional initial)
+  "Run Ripgrep on ~/Dropbox/org/ only in *.org files."
+  (interactive)
+  (let* ((heading-regexp "^*+\\  ")
+	 (consult-ripgrep-args "rg --null --line-buffered --color=never --max-columns=1000 --path-separator /   --smart-case --no-heading --line-number -g \"*.org\" ."))
+    (if initial
+	(funcall consult-org-roam-grep-func +org-directory (format "%s" (concat heading-regexp initial)))
+      (funcall consult-org-roam-grep-func +org-directory  (format "%s" heading-regexp)))))
+#+end_src
+
+
+
