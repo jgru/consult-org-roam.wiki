@@ -4,7 +4,7 @@
 ** Fusing =org-roam= and =org-agenda=
 Here, is an approach that builds off of =consult-ripgrep= search both in =org-roam= and =org-agenda= at the same time.
 
-The following snippet has been contributed by @jsilve24 during the discussion on #11:
+The following snippet has been contributed by @jsilve24 during the discussion on [[https://github.com/jgru/consult-org-roam/issues/11][#11]]:
  
 #+begin_src elisp
 (setq +org-directory (concat default-data-directory "org/"))
