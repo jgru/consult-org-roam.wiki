@@ -1,5 +1,170 @@
 * Configuration
+** Configuration for Testing Purposes
+To test the package, resort to the following elisp snippet that uses straight to install a minimal setup using the current HEAD of this repo.
+Fire up =emacs -Q= and paste the snippet into the scratch buffer and then execute =eval-buffer=.
 
+#+begin_src elisp
+;; Minimal setup to test the package 
+
+(defvar bootstrap-version)
+(let ((bootstrap-file
+           (expand-file-name "straight/repos/straight.el/bootstrap.el" user-emacs-directory))
+          (bootstrap-version 5))
+  (unless (file-exists-p bootstrap-file)
+        (with-current-buffer
+        (url-retrieve-synchronously
+         "https://raw.githubusercontent.com/raxod502/straight.el/develop/install.el"
+         'silent 'inhibit-cookies)
+          (goto-char (point-max))
+          (eval-print-last-sexp)))
+  (load bootstrap-file nil 'nomessage))
+
+(setq package-enable-at-startup nil)
+(straight-use-package 'use-package)
+(setq straight-use-package-by-default t)
+
+;; disable verbose warnings related to native-compilation
+(require 'comp nil t)
+(when (fboundp 'native-compile)
+  (setq native-comp-async-report-warnings-errors nil))
+
+
+;; Minibuffer-Completion UI
+(use-package vertico
+  ;; Instruct straight to link extensions as well
+  :straight  '( vertico  :files (:defaults "extensions/*")
+                         :includes (vertico-buffer
+                                    vertico-directory
+                                    vertico-flat
+                                    vertico-indexed
+                                    vertico-mouse
+                                    vertico-quick
+                                    vertico-repeat
+                                    vertico-reverse))
+  :defer nil
+  :bind (:map vertico-map
+         ("C-n" . vertico-next)
+         ("C-p" . vertico-previous)
+         ("C-<return>" . vertico-exit-input)
+         ("C-f" . vertico-exit)
+         ("C-j" . vertico-insert)
+         ("C-d" . vertico-directory-enter)
+         ("M-d" . backward-kill-word))
+  :custom
+  (vertico-resize nil)
+  (vertico-cycle t)
+  :config
+  ;; Add a visual indicator in the form of an arrow
+  (advice-add #'vertico--format-candidate :around
+            (lambda (orig cand prefix suffix index _start)
+              (setq cand (funcall orig cand prefix suffix index _start))
+              (concat
+               (if (= vertico--index index)
+                   (propertize "> " 'face 'vertico-current)
+                 "  ")
+               cand)))
+  :init
+  (vertico-mode))
+
+(use-package consult
+  :straight (:host github :repo "minad/consult")
+  :hook (completion-list-mode . consult-preview-at-point-mode)
+  :init
+  ;; Optionally configure the register formatting. This improves the register
+  ;; preview for `consult-register', `consult-register-load',
+  ;; `consult-register-store' and the Emacs built-ins.
+  (setq register-preview-delay 0
+        register-preview-function #'consult-register-format)
+
+  ;; Optionally tweak the register preview window.
+  ;; This adds thin lines, sorting and hides the mode line of the window.
+  (advice-add #'register-preview :override #'consult-register-window)
+
+  ;; Optionally replace `completing-read-multiple' with an enhanced version.
+  (advice-add #'completing-read-multiple :override #'consult-completing-read-multiple)
+
+  ;; Use Consult to select xref locations with preview
+  (setq xref-show-xrefs-function #'consult-xref
+        xref-show-definitions-function #'consult-xref)
+
+  ;; Configure other variables and modes in the :config section,
+  ;; after lazily loading the package.
+  :config
+  ;; any key triggers the preview.
+  (setq consult-preview-key 'any)
+  (setq consult-narrow-key (kbd "C-+" )))
+
+(use-package org-roam
+  :straight (:host github :repo "org-roam/org-roam"
+             :files (:defaults "extensions/*"))
+  :after (org) ;;emacsql-sqlite-builtin)
+  :hook
+  (org-roam-backlinks-mode . turn-on-visual-line-mode)
+  ;; Get `org-roam-preview-visit' and friends to replace the main window. This
+  ;; should be applicable only when `org-roam-mode' buffer is displayed in a
+  ;; side-window.
+  (org-roam-mode-hook .
+            (lambda ()
+              (setq-local display-buffer--same-window-action
+                          '(display-buffer-use-some-window
+                            (main)))))
+  :init
+  (setq org-roam-v2-ack t)
+  :custom
+  ;; Do not exclude "data/"
+  (org-roam-file-exclude-regexp nil)
+  (org-roam-directory "/media/user01/data/store/research/roam/notes/")
+  (org-roam-link-use-custom-faces 'everywhere)
+  ;; Make org-roam buffer sticky; i.e. don't replace it when opening a
+  ;; file with an *-other-window command.
+  (org-roam-buffer-window-parameters '((no-delete-other-windows . t)))
+  (org-roam-completion-everywhere t)
+  (org-roam-completion-system 'vertico)
+  :bind (("C-c n l" . org-roam-buffer-toggle)
+         ("C-c n f" . org-roam-node-find)
+         ("C-c n i" . org-roam-node-insert)
+         ("C-c n c" . +org-roam-custom-capture-with-link)
+         ("C-c n l" . org-roam-buffer-toggle))
+  :config
+  (org-roam-setup)
+  (setq org-roam-node-display-template
+      (concat "${title:*} "
+              (propertize "${tags:10}" 'face 'org-tag)))
+  (org-roam-db-autosync-mode)
+
+  ;; Customize Size and placement of org-roam buffer
+  (add-to-list 'display-buffer-alist
+               '("\\*org-roam\\*"
+                 (display-buffer-in-side-window)
+                 (dedicated . t)
+                 (side . right)
+                 (slot . 0)
+                 (window-width . 0.25)
+                 (preserve-size . (t nil))
+                 ;; (window-parameters . ((no-other-window . nil)
+                 ;;                       (no-delete-other-windows . t))))
+               ))
+  ;;(setq pop-up-windows nil)
+  ;; Make org-open-at-point open in the same window
+  (setf (cdr (assoc 'file org-link-frame-setup)) 'find-file)
+  (advice-remove #'org-roam-capture  #'+org-roam-custom-capture-with-link)
+  (advice-add #'org-roam-capture  :before #'+org-roam-custom-capture-with-link))
+
+(use-package consult-org-roam
+   :straight (:host github :repo "jgru/consult-org-roam")
+   ;; :load-path "/media/user01/data/lab/consult-org-roam"
+   :after org-roam
+   :init
+   (require 'consult-org-roam)
+   (consult-org-roam-mode 1)
+   :custom
+   (consult-org-roam-grep-func #'consult-ripgrep)
+   :bind
+   ("C-c n e" . consult-org-roam-file-find)
+   ("C-c n b" . consult-org-roam-backlinks)
+   ("C-c n s" . consult-org-roam-search))
+
+#+end_src
 * Special Use Cases and Custom Extensions
 ** Fusing =org-roam= and =org-agenda=
 Here, is an approach that builds off of =consult-ripgrep= search both in =org-roam= and =org-agenda= at the same time.
