@@ -2,8 +2,7 @@
 ** Configuration for Testing Purposes
 To test the package, resort to the following elisp snippet that uses straight to install a minimal setup using the current HEAD of this repo.
 Fire up =emacs -Q= and paste the snippet into the scratch buffer and then execute =eval-buffer=.
-
-#+begin_src elisp
+#+begin_src elisp :tangle sample-config
 ;; Minimal setup to test the package 
 
 (defvar bootstrap-version)
