@@ -151,7 +151,8 @@ Fire up =emacs -Q= and paste the snippet into the scratch buffer and then execut
 
 (use-package consult-org-roam
    :straight (:host github :repo "jgru/consult-org-roam")
-   ;; :load-path "/media/user01/data/lab/consult-org-roam"
+   ;; For local changes, use something like
+   ;; :load-path "./my-lisp/consult-org-roam"
    :after org-roam
    :init
    (require 'consult-org-roam)
@@ -174,7 +175,7 @@ The following snippet has been contributed by @jsilve24 during the discussion on
 (setq +org-directory (concat default-data-directory "org/"))
 
 (defun +consult-org-roam-and-agenda-search-headlines (&optional initial)
-  "Run Ripgrep on ~/Dropbox/org/ only in *.org files."
+  "Run Ripgrep on org-directory only on *.org files."
   (interactive)
   (let* ((heading-regexp "^*+\\  ")
 	 (consult-ripgrep-args "rg --null --line-buffered --color=never --max-columns=1000 --path-separator /   --smart-case --no-heading --line-number -g \"*.org\" ."))
