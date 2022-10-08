@@ -112,7 +112,8 @@ Fire up =emacs -Q= and paste the snippet into the scratch buffer and then execut
   :custom
   ;; Do not exclude "data/"
   (org-roam-file-exclude-regexp nil)
-  (org-roam-directory "/media/user01/data/store/research/roam/notes/")
+  ;; FIXME: Add the path to the org-roam-directory here
+  (org-roam-directory "/tmp/roam/")
   (org-roam-link-use-custom-faces 'everywhere)
   ;; Make org-roam buffer sticky; i.e. don't replace it when opening a
   ;; file with an *-other-window command.
