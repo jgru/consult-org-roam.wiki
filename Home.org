@@ -150,6 +150,9 @@ Fire up =emacs -Q= and paste the snippet into the scratch buffer and then execut
   (advice-remove #'org-roam-capture  #'+org-roam-custom-capture-with-link)
   (advice-add #'org-roam-capture  :before #'+org-roam-custom-capture-with-link))
 
+(use-package f.el
+  :straight t)
+
 (use-package consult-org-roam
    :straight (:host github :repo "jgru/consult-org-roam")
    ;; For local changes, use something like
