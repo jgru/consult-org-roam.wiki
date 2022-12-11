@@ -2,8 +2,11 @@
 ** Configuration for Testing Purposes
 To test the package, resort to the following elisp snippet that uses straight to install a minimal setup using the current HEAD of this repo.
 Fire up =emacs -Q= and paste the snippet into the scratch buffer and then execute =eval-buffer=.
-#+begin_src elisp :tangle sample-config
+
+#+begin_src elisp :tangle minimal-setup.el
 ;; Minimal setup to test the package 
+
+(setq test-org-roam-directory (make-temp-file "roam-" t))
 
 (defvar bootstrap-version)
 (let ((bootstrap-file
@@ -113,7 +116,7 @@ Fire up =emacs -Q= and paste the snippet into the scratch buffer and then execut
   ;; Do not exclude "data/"
   (org-roam-file-exclude-regexp nil)
   ;; FIXME: Add the path to the org-roam-directory here
-  (org-roam-directory "/tmp/roam/")
+  (org-roam-directory test-org-roam-directory)
   (org-roam-link-use-custom-faces 'everywhere)
   ;; Make org-roam buffer sticky; i.e. don't replace it when opening a
   ;; file with an *-other-window command.
@@ -150,7 +153,7 @@ Fire up =emacs -Q= and paste the snippet into the scratch buffer and then execut
   (advice-remove #'org-roam-capture  #'+org-roam-custom-capture-with-link)
   (advice-add #'org-roam-capture  :before #'+org-roam-custom-capture-with-link))
 
-(use-package f.el
+(use-package f
   :straight t)
 
 (use-package consult-org-roam
@@ -168,9 +171,48 @@ Fire up =emacs -Q= and paste the snippet into the scratch buffer and then execut
    ("C-c n b" . consult-org-roam-backlinks)
    ("C-c n s" . consult-org-roam-search))
 
+(with-eval-after-load 'org-roam
+  (defun create-org-roam-dummy-note (title body)
+    "Create an org-roam note file with TITLE and content BODY."
+    (let* ((slug (org-roam-node-slug (org-roam-node-create :title title)))
+            (filename (concat (file-name-as-directory org-roam-directory)
+                        (format "%d-%s.org"
+                          (time-convert (current-time) 'integer)
+                          slug)))
+            (org-id-overriding-file-name filename)
+            id)
+      (with-temp-buffer
+        filename
+        (insert ":PROPERTIES:\n:ID:        \n:END:\n#+title: "
+          title)
+        (goto-char 25)
+        (setq id (org-id-get-create))
+        (goto-char (point-max))
+        (newline 2)
+        (insert body)
+        (write-file filename)
+        (org-roam-db-update-file filename))))
+
+  (defun populate-org-roam-with-dummy-notes ()
+    "Create some test notes in org-roam-directory."
+    (let ((elems '("alpha" "bravo" "charlie" "delta" "echo" "foxtrot")))
+      ;; Check existence of org-roam-directory
+      (when (not (file-directory-p org-roam-directory))
+        (make-directory org-roam-directory))
+      ;; Create the single notes 
+      (dolist (elt elems )
+        (create-org-roam-dummy-note elt
+          (concat "This is the body of a note about " elt)))))
+  (populate-org-roam-with-dummy-notes))
 #+end_src
+
+To use that minimal sample config, just run:
+#+begin_src shell
+emacs -Q -l ./minimal-setup.el
+#+end_src
+
 * Special Use Cases and Custom Extensions
-** Fusing =org-roam= and =org-agenda=
+** How to "fuse" =org-roam= and =org-agenda=
 Here, is an approach that builds off of =consult-ripgrep= search both in =org-roam= and =org-agenda= at the same time.
 
 The following snippet has been contributed by @jsilve24 during the discussion on [[https://github.com/jgru/consult-org-roam/issues/11][#11]]:
